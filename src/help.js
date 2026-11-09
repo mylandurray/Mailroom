@@ -84,6 +84,11 @@ const groups = [
           <em>Last name</em>), pick both. Use <em>+ Add address line</em> if you need more lines.
           <em>What's in each column</em> shows the first two rows, so you can see which column
           holds what.</li>
+          <li><strong>Optional: size or move single lines.</strong> Beside each line, the size
+          list (<em>Auto</em> by default) makes just that line bigger or smaller, e.g. a larger
+          name. Tick <em>↘</em> on one line to print it on its own, small, in the
+          <strong>bottom-right corner</strong> of every label, e.g. a size or route code. That
+          line doesn't count as part of the address.</li>
           <li><strong>Choose the label sheet.</strong> Above the preview, set <em>Layout
           Preset</em> to <em>21-up A4 labels</em>. You can change the <em>Text size</em> at the
           top of box <em>02</em>.</li>
@@ -206,7 +211,8 @@ const groups = [
         spreadsheet that has lost or renamed a heading can't use the preset. Repeated headings
         are saved by occurrence (first, second, and so on). Older presets with ambiguous
         headings require you to choose the columns again and save the preset.</p>
-        ${tip(`Presets only remember which columns go on which line and the text size, never the
+        ${tip(`Presets only remember which columns go on which line and the text sizes (including
+        line sizes and the corner line), never the
         addresses. Like label presets, they are saved in this browser on this computer only.`)}`,
       ],
     ],

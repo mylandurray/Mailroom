@@ -169,15 +169,24 @@ const joinLine = (row, line) =>
     .join(" ");
 // One item per non-empty address, with its index in rows; sender lines come from the same row
 // when senderFields is given. An address is incomplete with one line or its last mapped line empty.
-export function mailItems(rows, fields, senderFields = null) {
-  const mapped = fields.filter((line) => line.length);
+// styles (parallel to fields) gives each line a size multiplier ("scale") and marks at most one
+// line as the corner line, printed on its own in the bottom-right corner (item.corner, or null).
+export function mailItems(rows, fields, senderFields = null, styles = []) {
+  const mapped = fields
+    .map((line, i) => ({ line, scale: styles[i]?.scale ?? 1, corner: Boolean(styles[i]?.corner) }))
+    .filter(({ line }) => line.length);
+  const body = mapped.filter((m) => !m.corner);
+  const corner = mapped.find((m) => m.corner);
   return rows
     .map((row, index) => {
-      const all = mapped.map((line) => joinLine(row, line));
+      const all = body.map(({ line }) => joinLine(row, line));
       const lines = all.filter(Boolean);
+      const cornerText = corner ? joinLine(row, corner.line) : "";
       return {
         row: index,
         lines,
+        scales: body.filter((_, i) => all[i]).map((m) => m.scale),
+        corner: cornerText ? [cornerText] : null,
         sender: senderFields && senderFields.map((line) => joinLine(row, line)).filter(Boolean),
         incomplete: lines.length < 2 || !all.at(-1),
       };
@@ -197,45 +206,54 @@ export function paginate(items, format, skip = 0, copies = 1) {
     Array.from({ length: size }, (_, j) => slots[i * size + j] ?? null),
   );
 }
-export function checkFits(items, measure, width, height, size, minSize) {
+// scalesOf(lines), when given, returns each line's size multiplier for fitLines.
+export function checkFits(items, measure, width, height, size, minSize, scalesOf) {
   let failed = 0;
   const fits = new Map();
   for (const lines of items) {
     try {
-      fits.set(lines, fitLines(lines, measure, width, height, size, minSize));
+      fits.set(lines, fitLines(lines, measure, width, height, size, minSize, scalesOf?.(lines)));
     } catch {
       failed++;
     }
   }
   return { fits, failed };
 }
-export function fitLines(lines, measure, width, height, size, minSize = 6) {
+// Wraps and shrinks lines until they fit. scales (one per line, default 1) sets each line's size
+// relative to the others; the result's size is the base size and sizes[i] the size of lines[i].
+export function fitLines(lines, measure, width, height, size, minSize = 6, scales = []) {
   for (let font = size; font >= minSize; font = Math.max(minSize, font - 0.25)) {
     const result = [];
-    for (const line of lines) {
+    const sizes = [];
+    lines.forEach((line, i) => {
+      const lineSize = font * (scales[i] ?? 1);
+      const push = (text) => {
+        result.push(text);
+        sizes.push(lineSize);
+      };
       let current = "";
       for (const word of line.split(/\s+/)) {
         const next = current ? `${current} ${word}` : word;
-        if (measure(next, font) <= width) current = next;
+        if (measure(next, lineSize) <= width) current = next;
         else {
-          if (current) result.push(current);
+          if (current) push(current);
           current = "";
           for (const char of word) {
-            if (measure(current + char, font) > width && current) {
-              result.push(current);
+            if (measure(current + char, lineSize) > width && current) {
+              push(current);
               current = "";
             }
             current += char;
           }
         }
       }
-      if (current) result.push(current);
-    }
+      if (current) push(current);
+    });
     if (
-      result.length * font * 1.2 <= height &&
-      result.every((line) => measure(line, font) <= width)
+      sizes.reduce((sum, s) => sum + s * 1.2, 0) <= height + 1e-9 &&
+      result.every((line, i) => measure(line, sizes[i]) <= width)
     )
-      return { lines: result, size: font };
+      return { lines: result, size: font, sizes };
     if (font === minSize) break;
   }
   throw new Error("An address is too long to fit. Shorten its content or remove mapped columns.");

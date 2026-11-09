@@ -114,3 +114,26 @@ test("unique legacy presets resolve and report unchanged", () => {
   assert.deepEqual(resolve(legacy, headers).fields, [[0], [1], [2, 3]]);
   assert.ok(!changed(legacy, current));
 });
+
+test("line sizes and the corner line are saved with a preset", () => {
+  const lineStyles = [
+    { size: 14, corner: false },
+    { size: null, corner: false },
+    { size: 7, corner: true },
+  ];
+  const state = {
+    headers: ["Name", "Town", "Size"],
+    fields: [[0], [1], [2]],
+    senderFields: [],
+    size: 11,
+    lineStyles,
+  };
+  const preset = makePreset("Sized", state);
+  assert.ok(validPreset(preset));
+  assert.deepEqual(resolve(preset, state.headers).lineStyles, lineStyles);
+  assert.ok(!changed(preset, state));
+  assert.ok(
+    changed(preset, { ...state, lineStyles: lineStyles.map((s) => ({ ...s, corner: false })) }),
+  );
+  assert.ok(!("styles" in makePreset("Plain", { ...state, lineStyles: [] })));
+});

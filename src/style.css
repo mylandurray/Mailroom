@@ -345,6 +345,27 @@ details .hint {
   padding: 6px;
   width: 44%;
 }
+.map-line:has(.line-size) select {
+  flex: 1 1 0;
+  width: auto;
+}
+.map-line select.line-size {
+  flex: 0 0 auto;
+  padding: 6px 2px;
+}
+.map-line .line-corner {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-text-faint);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-line .line-corner input {
+  margin: 0;
+}
 .map-line button {
   border: 0;
   background: transparent;
@@ -464,6 +485,7 @@ details .hint {
   color: var(--ui-warn);
 }
 .label {
+  position: relative;
   border: 1px dashed var(--ui-border-strong);
   border-radius: 4px;
   overflow: hidden;
@@ -471,6 +493,12 @@ details .hint {
   color: #1a1a1a;
   font-family: Arimo, Arial, sans-serif;
   overflow-wrap: anywhere;
+}
+/* The line printed on its own in the bottom-right corner of each label. */
+.label .corner {
+  position: absolute;
+  text-align: right;
+  white-space: nowrap;
 }
 /* Only one line, or an empty last line: flagged by the warning above the preview. */
 .label.incomplete {

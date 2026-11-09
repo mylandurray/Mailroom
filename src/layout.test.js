@@ -73,8 +73,8 @@ test("return addresses come from the same row as the address", () =>
       [[1]],
     ),
     [
-      { row: 0, lines: ["Ada"], sender: ["Cork"], incomplete: true },
-      { row: 2, lines: ["Bob"], sender: [], incomplete: true },
+      { row: 0, lines: ["Ada"], scales: [1], corner: null, sender: ["Cork"], incomplete: true },
+      { row: 2, lines: ["Bob"], scales: [1], corner: null, sender: [], incomplete: true },
     ],
   ));
 test("envelope corners stay on the page and clear of the address", () => {
@@ -166,4 +166,23 @@ test("centred margins put the grid in the middle of the page", () => {
   const { left, top } = centredMargins({ ...labelPreset(L7163), columnGap: 2.5 });
   assert.equal(left, 4.65);
   assert.equal(top, 15.15);
+});
+test("a corner line is kept apart from the address and does not count towards completeness", () => {
+  const [item] = mailItems([["Ada", "Cork", "Large"]], [[0], [1], [2]], null, [
+    { scale: 1.5 },
+    {},
+    { corner: true },
+  ]);
+  assert.deepEqual(item.lines, ["Ada", "Cork"]);
+  assert.deepEqual(item.scales, [1.5, 1]);
+  assert.deepEqual(item.corner, ["Large"]);
+  assert.equal(item.incomplete, false);
+});
+test("each line is fitted at its own size, all shrinking together", () => {
+  const measure = (s, n) => s.length * n;
+  const fit = fitLines(["Ada", "Cork"], measure, 1000, 1000, 10, 6, [2, 1]);
+  assert.deepEqual(fit.sizes, [20, 10]);
+  const tight = fitLines(["Ada", "Cork"], measure, 1000, 3 * 8 * 1.2, 10, 6, [2, 1]);
+  assert.equal(tight.size, 8);
+  assert.deepEqual(tight.sizes, [16, 8]);
 });

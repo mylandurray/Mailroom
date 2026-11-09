@@ -12,6 +12,7 @@ import {
   slotOrigin,
   labelPreset,
   presetFormat,
+  BASELINE,
 } from "./layout.js";
 import { fontBytes } from "./font.js";
 import { template, formatOptions } from "./template.js";
@@ -25,6 +26,9 @@ import {
   findMatch,
   resolve as resolvePreset,
   changed as presetChanged,
+  LINE_SIZES,
+  defaultStyle,
+  validStyles,
 } from "./addresspreset.js";
 
 const MM = 72 / 25.4; // PDF points per millimetre
@@ -62,6 +66,7 @@ const state = {
   notes: [], // What reading the sheet did, e.g. "3 hidden rows skipped.", shown under the file.
   fields: [],
   senderFields: [],
+  lineStyles: [], // Per address line: { size: pt or null for the main size, corner: bool }.
   licence: null,
   // Set together by update() so they always describe the same export.
   config: null,
@@ -182,6 +187,7 @@ function savedMapping(headers) {
     return {
       fields: validFields(saved.fields, headers) ? saved.fields : null,
       senderFields: validFields(saved.senderFields, headers) ? saved.senderFields : null,
+      lineStyles: validStyles(saved.lineStyles, saved.fields?.length) ? saved.lineStyles : null,
     };
   } catch {
     return {};
@@ -196,6 +202,7 @@ function saveMapping() {
         headers: state.headers,
         fields: state.fields,
         senderFields: state.senderFields,
+        lineStyles: state.lineStyles,
       }),
     );
   } catch {}
@@ -221,18 +228,20 @@ async function applySheet({ headers, rows, rowNumbers, notes }) {
   const fields = saved.fields ?? autoMap(headers, MAX_LINES);
   state.fields = fields.length ? fields : [[]];
   state.senderFields = saved.senderFields ?? [[], [], []];
+  state.lineStyles = (saved.fields && saved.lineStyles) || [];
   // A spreadsheet preset made for exactly these columns wins over the last choices.
   activeMapPreset = "";
   const match = designer.active() ? null : findMatch(mapPresets, headers);
   if (match) {
     try {
-      const { fields, senderFields, size } = resolvePreset(match[1], headers);
-      Object.assign(state, { fields, senderFields });
+      const { fields, senderFields, lineStyles, size } = resolvePreset(match[1], headers);
+      Object.assign(state, { fields, senderFields, lineStyles });
       setSize(size);
       activeMapPreset = match[0];
     } catch (e) {
       state.fields = [[]];
       state.senderFields = [[], [], []];
+      state.lineStyles = [];
       presetProblem = e.message;
     }
   }
@@ -386,7 +395,23 @@ const mappings = {
 };
 const fieldsFor = (key) => (key === "sender" ? state.senderFields : state.fields);
 
+// Keeps one style per address line, so lines added or removed elsewhere stay in step.
+function syncStyles() {
+  state.lineStyles = state.fields.map((_, i) => state.lineStyles[i] ?? defaultStyle());
+}
+
+// The per-line text size and corner controls; delivery address lines only.
+function styleControls(i) {
+  const { size, corner } = state.lineStyles[i];
+  const sizes = LINE_SIZES.map(
+    (pt) => `<option value="${pt}" ${size === pt ? "selected" : ""}>${pt} pt</option>`,
+  ).join("");
+  return `<select class="line-size" aria-label="Line ${i + 1} text size" title="Text size of this line" data-style-size="${i}"><option value="">Auto</option>${sizes}</select>
+        <label class="line-corner" title="Print this line on its own in the bottom-right corner"><input type="checkbox" data-style-corner="${i}" ${corner ? "checked" : ""}>↘</label>`;
+}
+
 function renderMapping() {
+  syncStyles();
   const options = (selected) =>
     state.headers
       .map(
@@ -401,6 +426,7 @@ function renderMapping() {
         <span>${i + 1}</span>
         <select aria-label="${name} ${i + 1} column" data-line="${i}" data-slot="0"><option value="">Choose column</option>${options(line[0])}</select>
         <select aria-label="${name} ${i + 1} second column" data-line="${i}" data-slot="1"><option value="">+ optional</option>${options(line[1])}</select>
+        ${key === "main" ? styleControls(i) : ""}
         <button data-remove="${i}" aria-label="Remove ${name.toLowerCase()} ${i + 1}">×</button>
       </div>`,
       )
@@ -477,7 +503,11 @@ async function chooseMapPreset() {
     message(e.message, true);
     return renderMapPresets();
   }
-  Object.assign(state, { fields: chosen.fields, senderFields: chosen.senderFields });
+  Object.assign(state, {
+    fields: chosen.fields,
+    senderFields: chosen.senderFields,
+    lineStyles: chosen.lineStyles,
+  });
   setSize(chosen.size);
   activeMapPreset = key;
   saveMapping();
@@ -576,11 +606,21 @@ async function update() {
     const { format, sender } = config;
     sender.lines = sender.lines.map(clean).filter(Boolean);
     const columns = (fields) => fields.map((line) => line.filter(Number.isInteger));
+    syncStyles();
+    const styles = state.lineStyles.map(({ size, corner }) => ({
+      scale: (size ?? config.size) / config.size,
+      corner,
+    }));
     const items = mailItems(
       state.rows,
       columns(state.fields),
       sender.mode === "sheet" ? columns(state.senderFields) : null,
+      styles,
     );
+    const cornerStyle = state.lineStyles.find(
+      (style, i) => style.corner && state.fields[i]?.some(Number.isInteger),
+    );
+    const cornerSize = cornerStyle ? (cornerStyle.size ?? config.size) : 0;
     if (sender.mode === "fixed") for (const item of items) item.sender = sender.lines;
     const labels = items.length;
     if (labels > MAX_LABELS)
@@ -592,13 +632,34 @@ async function update() {
       const char = lines?.length ? missingChar(lines, hasChar) : null;
       if (char) missing.set(lines, char);
     }
+    // The corner line's characters are reported against the address it belongs to.
+    for (const item of items) {
+      const char = item.corner && !missing.has(item.lines) && missingChar(item.corner, hasChar);
+      if (char) missing.set(item.lines, char);
+    }
+    const width = (format.width - 2 * format.padding) * MM;
+    // A corner line keeps one line of its size clear at the bottom of every address.
+    const height = (format.height - 2 * format.padding) * MM - cornerSize * 1.2;
+    if (height < config.size)
+      throw Error("The corner line leaves no room for the address. Choose a smaller size for it.");
+    const scales = new Map(items.map((item) => [item.lines, item.scales]));
     const check = checkFits(
       items.map((item) => item.lines).filter((lines) => !missing.has(lines)),
       measure,
-      (format.width - 2 * format.padding) * MM,
-      (format.height - 2 * format.padding) * MM,
+      width,
+      height,
       config.size,
+      undefined,
+      (lines) => scales.get(lines),
     );
+    const cornerCheck = checkFits(
+      items.filter((item) => item.corner && !missing.has(item.lines)).map((item) => item.corner),
+      measure,
+      width,
+      cornerSize * 1.2,
+      cornerSize,
+    );
+    for (const [lines, fit] of cornerCheck.fits) check.fits.set(lines, fit);
     const senders = [...new Set([sender.lines, ...items.map((item) => item.sender)])].filter(
       (lines) => lines?.length && !missing.has(lines),
     );
@@ -624,6 +685,10 @@ async function update() {
       `${format.kind === "labels" ? "label" : "envelope"}${labels === 1 ? "" : "s"}`;
     $("sheets").textContent = state.pages.length.toLocaleString();
     const problems = describeFailures(items, { missing, check, senderCheck, config });
+    if (cornerCheck.failed)
+      problems.push(
+        `${count(cornerCheck.failed, "corner line is", "corner lines are")} too long to fit. Shorten the text or choose a smaller size for it.`,
+      );
     flagIncomplete(
       items.filter((item) => item.incomplete).length,
       state.pages.flatMap((cells, i) => (cells.some((item) => item?.incomplete) ? [i] : [])),
@@ -728,9 +793,18 @@ function renderPaper() {
         return `<div class="label blank" style="${cell}"><span>${numbered ? i + 1 : ""}</span></div>`;
       const { lines } = item;
       const fit = fits.get(lines);
-      if (!fit)
-        return `<div class="label overflow" title="${escape(overflowTitle(lines))}" style="${fontSize(config.size)};${cell}">${lines.map(escape).join("<br>")}</div>`;
-      return `<div class="label${item.incomplete ? " incomplete" : ""}" style="${fontSize(fit.size)};${cell}">${fit.lines.map(escape).join("<br>")}</div>`;
+      const cornerFit = item.corner && fits.get(item.corner);
+      const corner = item.corner
+        ? `<div class="corner" style="right:${cqw(format.padding, format)};bottom:${cqw(format.padding, format)};${cornerFit ? fontSize(cornerFit.size) : ""}">${(cornerFit?.lines ?? item.corner).map(escape).join("<br>")}</div>`
+        : "";
+      if (!fit || (item.corner && !cornerFit))
+        return `<div class="label overflow" title="${escape(overflowTitle(lines))}" style="${fontSize(config.size)};${cell}">${lines.map(escape).join("<br>")}${corner}</div>`;
+      const text = fit.sizes.every((size) => size === fit.size)
+        ? fit.lines.map(escape).join("<br>")
+        : fit.lines
+            .map((line, j) => `<div style="${fontSize(fit.sizes[j])}">${escape(line)}</div>`)
+            .join("");
+      return `<div class="label${item.incomplete ? " incomplete" : ""}" style="${fontSize(fit.size)};${cell}">${text}${corner}</div>`;
     })
     .join("")
     .concat(renderExtras(format, cells[0]));
@@ -827,6 +901,7 @@ async function download() {
     const doc = await PDFDocument.create();
     doc.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
     const font = await embedFont(doc);
+    const { measure } = await getMeasure();
     const envelope = format.kind === "envelopes";
     const licenceImage =
       envelope && licence
@@ -841,12 +916,26 @@ async function download() {
         const x = origin.x * MM;
         const top = (format.page.height - origin.y) * MM;
         const fit = fits.get(item.lines);
-        if (!fit) throw Error(`Address ${i + 1} does not fit. Shorten its text and try again.`);
-        fit.lines.forEach((line, j) =>
+        const cornerFit = item.corner && fits.get(item.corner);
+        if (!fit || (item.corner && !cornerFit))
+          throw Error(`Address ${i + 1} does not fit. Shorten its text and try again.`);
+        let offset = 0;
+        fit.lines.forEach((line, j) => {
+          const size = fit.sizes[j];
+          pdfPage.drawText(line, { x: x + pad, y: top - pad - offset - size, size, font });
+          offset += size * 1.2;
+        });
+        if (!cornerFit) return;
+        // Right-aligned, its last line sitting on the bottom of the label's text area.
+        const right = x + format.width * MM - pad;
+        const bottom = top - format.height * MM + pad;
+        const size = cornerFit.size;
+        const last = cornerFit.lines.length - 1;
+        cornerFit.lines.forEach((line, j) =>
           pdfPage.drawText(line, {
-            x: x + pad,
-            y: top - pad - fit.size - j * fit.size * 1.2,
-            size: fit.size,
+            x: right - measure(line, size),
+            y: bottom + (last - j) * size * 1.2 + (1.2 - BASELINE) * size,
+            size,
             font,
           }),
         );
@@ -1134,7 +1223,21 @@ $("has-header").addEventListener("change", changeSheet);
 
 for (const [key, { id, add }] of Object.entries(mappings)) {
   $(id).addEventListener("change", (e) => {
-    const { line, slot } = e.target.dataset;
+    const { line, slot, styleSize, styleCorner } = e.target.dataset;
+    if (styleSize !== undefined || styleCorner !== undefined) {
+      syncStyles();
+      if (styleSize !== undefined)
+        state.lineStyles[Number(styleSize)].size =
+          e.target.value === "" ? null : Number(e.target.value);
+      else
+        state.lineStyles.forEach(
+          (style, i) => (style.corner = i === Number(styleCorner) && e.target.checked),
+        );
+      saveMapping();
+      renderMapping();
+      update();
+      return;
+    }
     if (line === undefined) return;
     fieldsFor(key)[Number(line)][Number(slot)] =
       e.target.value === "" ? null : Number(e.target.value);
@@ -1146,6 +1249,7 @@ for (const [key, { id, add }] of Object.entries(mappings)) {
     const button = e.target.closest("[data-remove]");
     if (!button) return;
     fieldsFor(key).splice(Number(button.dataset.remove), 1);
+    if (key === "main") state.lineStyles.splice(Number(button.dataset.remove), 1);
     saveMapping();
     renderMapping();
     update();
