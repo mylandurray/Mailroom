@@ -3,14 +3,19 @@ import { helpTemplate } from "./help.js";
 
 const escape = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 // The "Layout Preset" choices: built-in formats, then the user's saved label presets by key.
+// Sizes are left off the labels to keep the list short.
+const shortName = (name) => name.replace(/ · [\d.]+ × [\d.]+ mm$/, "");
 export const formatOptions = (presets = []) =>
   Object.entries(formats)
-    .map(([key, format]) => `<option value="${key}">${format.name}</option>`)
+    .map(([key, format]) => `<option value="${key}">${shortName(format.name)}</option>`)
     .join("")
     .concat(
       presets.length
         ? `<optgroup label="Your label presets">${presets
-            .map(([key, format]) => `<option value="${key}">${escape(format.name)}</option>`)
+            .map(
+              ([key, format]) =>
+                `<option value="${key}">${escape(shortName(format.name))}</option>`,
+            )
             .join("")}</optgroup>`
         : "",
     )
@@ -50,8 +55,30 @@ export const template = `
       <a href="#help" id="tab-help">Help</a>
     </nav>
     <section class="print-bar" id="print-bar" aria-label="Print settings">
+      <div class="load-bar" id="load-bar">
+        <label class="drop" id="drop" for="file" title="Excel (.xlsx, .xls), OpenDocument (.ods) or CSV">
+          <span class="upload-icon" aria-hidden="true">↥</span>
+          <strong id="filename">Choose a spreadsheet</strong>
+          <span>or drop it here</span>
+          <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv">
+        </label>
+        <button class="text-button" id="demo">Load sample addresses</button>
+        <div id="sheet-area" class="load-group" hidden>
+          <label class="inline-field">Worksheet<select id="sheet"></select></label>
+          <label class="check"><input type="checkbox" id="has-header" checked> First row is headings</label>
+        </div>
+      </div>
       <button class="text-button" id="forget" title="Clear the column choices, return address, format, label sheets and spreadsheet presets saved in this browser">Forget saved settings</button>
       <button id="download" class="primary" disabled>Download PDF</button>
+      <p class="sheet-notes" id="sheet-notes"></p>
+      <form id="password-area" class="password" hidden>
+        <p class="hint">This spreadsheet is password-protected. It is unlocked on this computer and the password is not saved.</p>
+        <label>Password<input id="password" type="password" autocomplete="off" required></label>
+        <div class="password-actions">
+          <button type="submit" class="primary" id="unlock">Unlock</button>
+          <button type="button" class="text-button" id="password-cancel">Cancel</button>
+        </div>
+      </form>
     </section>
   </div>
 </header>
@@ -125,34 +152,10 @@ export const template = `
   </div>
 </form>
 <main>
-  <section class="load-bar" id="load-bar" aria-label="Spreadsheet">
-    <h2><b>01</b> Spreadsheet</h2>
-    <label class="drop" id="drop" for="file" title="Excel (.xlsx, .xls), OpenDocument (.ods) or CSV">
-      <span class="upload-icon" aria-hidden="true">↥</span>
-      <strong id="filename">Choose a spreadsheet</strong>
-      <span>or drop it here</span>
-      <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv">
-    </label>
-    <button class="text-button" id="demo">Load sample addresses</button>
-    <div id="sheet-area" class="load-group" hidden>
-      <label class="inline-field">Worksheet<select id="sheet"></select></label>
-      <label class="check"><input type="checkbox" id="has-header" checked> First row contains column headings</label>
-    </div>
-    <label id="skip-area" class="inline-field" title="For partly used sheets: the first empty label">Start at label<select id="skip"></select></label>
-    <p class="sheet-notes" id="sheet-notes"></p>
-    <form id="password-area" class="password" hidden>
-      <p class="hint">This spreadsheet is password-protected. It is unlocked on this computer and the password is not saved.</p>
-      <label>Password<input id="password" type="password" autocomplete="off" required></label>
-      <div class="password-actions">
-        <button type="submit" class="primary" id="unlock">Unlock</button>
-        <button type="button" class="text-button" id="password-cancel">Cancel</button>
-      </div>
-    </form>
-  </section>
   <div class="workspace" id="print-view">
     <aside class="setup-side">
       <section class="card" id="design-card" hidden>
-        <h2><b>02</b> Design</h2>
+        <h2><b>01</b> Design</h2>
         <label class="drop" id="design-drop" for="design-file">
           <span class="upload-icon">↥</span>
           <strong id="design-name">Choose your design</strong>
@@ -181,14 +184,7 @@ export const template = `
         </div>
       </section>
       <section class="card" id="mapping-card">
-        <h2><b>02</b> Address lines</h2>
-        <label id="size-area" class="inline-field">Text size<select id="size">
-          <option value="10">10 pt</option>
-          <option value="11" selected>11 pt</option>
-          <option value="12">12 pt</option>
-          <option value="14">14 pt</option>
-          <option value="16">16 pt</option>
-        </select></label>
+        <h2><b>01</b> Address lines</h2>
         <label id="map-preset-area">Spreadsheet Preset
           <select id="map-preset"><option value="">None</option></select></label>
         <p class="hint" id="map-preset-note" hidden></p>
@@ -197,11 +193,18 @@ export const template = `
           <button class="text-button" id="map-preset-update" hidden>Update preset</button>
           <button class="text-button" id="map-preset-delete" hidden>Delete</button>
         </div>
+        <label id="size-area" class="inline-field">Text size<select id="size">
+          <option value="10">10 pt</option>
+          <option value="11" selected>11 pt</option>
+          <option value="12">12 pt</option>
+          <option value="14">14 pt</option>
+          <option value="16">16 pt</option>
+        </select></label>
         <p class="hint">Select a column for each line. Select two columns to combine them (e.g. first and last name).</p>
         <div id="mapping"><p class="empty-note">Your spreadsheet columns will appear here.</p></div>
         <button id="add-line" class="text-button" disabled>+ Add address line</button>
         <details id="sample" class="sample" open hidden>
-          <summary>What's in each column</summary>
+          <summary>Spreadsheet preview</summary>
           <div class="sample-scroll"><table id="sample-table"></table></div>
         </details>
       </section>
@@ -244,7 +247,7 @@ export const template = `
 
     <aside class="detail-side">
       <section class="card" id="blocks-card" hidden>
-        <h2><b>03</b> Text boxes</h2>
+        <h2><b>02</b> Text boxes</h2>
         <p class="hint">Drag a box on the preview to move it, or its corner to resize it.</p>
         <div id="blocks"></div>
         <select id="add-block" class="add-block" aria-label="Add a text box" disabled>
@@ -257,7 +260,7 @@ export const template = `
       </section>
 
       <section class="card" id="envelope-card" hidden>
-        <h2><b>03</b> Envelope extras</h2>
+        <h2><b>02</b> Envelope extras</h2>
         <p class="field-title">Ceadúnas <span class="muted">(PNG or JPEG, printed top right)</span></p>
         <label class="drop" id="licence-drop" for="licence-file">
           <span class="upload-icon">↥</span>

@@ -167,7 +167,6 @@ function readConfig() {
     format,
     sender: { mode, lines },
     size: Number($("size").value),
-    skip: perSheet(format) > 1 ? Number($("skip").value) : 0,
   };
 }
 
@@ -676,7 +675,7 @@ async function update() {
     state.config = config;
     state.fits = check.fits;
     state.missing = missing;
-    state.pages = items.length ? paginate(items, format, config.skip) : [];
+    state.pages = items.length ? paginate(items, format) : [];
     state.page = Math.min(state.page, Math.max(0, state.pages.length - 1));
 
     $("count").textContent = items.length.toLocaleString();
@@ -741,7 +740,7 @@ function renderFormat() {
       rowGap: "",
       padding: "",
     });
-    $("skip-area").hidden = $("envelope-card").hidden = $("sheets-stat").hidden = true;
+    $("envelope-card").hidden = $("sheets-stat").hidden = true;
     renderPresetActions();
     designer.renderFormat();
     return;
@@ -749,7 +748,6 @@ function renderFormat() {
   $("count-unit").textContent = "addresses";
   renderPresetActions();
   const format = formatFor($("format").value);
-  const count = perSheet(format);
   const isLabels = format.kind === "labels";
   const paper = $("paper").parentElement;
   paper.style.aspectRatio = `${format.page.width}/${format.page.height}`;
@@ -762,13 +760,6 @@ function renderFormat() {
     rowGap: cqw(format.rowGap, format),
     padding: `${cqw(format.top, format)} 0 0 ${cqw(format.left, format)}`,
   });
-  const skip = Math.min(Number($("skip").value) || 0, count - 1);
-  $("skip").innerHTML = Array.from(
-    { length: count },
-    (_, i) => `<option value="${i}">${i + 1}${i === 0 ? " — new sheet" : ""}</option>`,
-  ).join("");
-  $("skip").value = String(skip);
-  $("skip-area").hidden = !isLabels;
   $("envelope-card").hidden = isLabels;
   $("sheets-stat").hidden = !isLabels;
 }
@@ -1262,7 +1253,7 @@ for (const [key, { id, add }] of Object.entries(mappings)) {
   });
 }
 
-for (const id of ["size", "skip"]) $(id).addEventListener("input", update);
+$("size").addEventListener("input", update);
 $("size").addEventListener("input", renderMapPresets);
 $("map-preset").addEventListener("change", chooseMapPreset);
 $("map-preset-save").addEventListener("click", () => saveMapPreset(false));

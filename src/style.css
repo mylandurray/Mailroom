@@ -43,24 +43,17 @@ main {
   margin: auto;
   padding: 16px 3% 24px;
 }
-/* The spreadsheet and its reading options, in one row above everything else. */
+/* The spreadsheet and its reading options, in the top bar. */
 .load-bar {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 20px;
-  background: var(--ui-panel);
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  padding: 10px 16px;
-  margin-bottom: 16px;
+  gap: 8px 16px;
 }
 .load-bar[hidden] {
   display: none;
-}
-.load-bar h2 {
-  margin: 0;
-  white-space: nowrap;
 }
 /* Same height as the selects, so everything in the bar shares one centre line. */
 .load-bar .drop {
@@ -73,6 +66,13 @@ main {
 }
 .load-bar .upload-icon {
   font-size: 16px;
+}
+.load-bar .drop strong {
+  max-width: 200px;
+  white-space: nowrap;
+}
+#download {
+  white-space: nowrap;
 }
 .load-bar .text-button,
 .load-bar .inline-field,
@@ -90,25 +90,29 @@ main {
 .load-group[hidden] {
   display: none;
 }
-.load-bar .sheet-notes:not(:empty),
-.load-bar .password {
+.print-bar .sheet-notes:not(:empty),
+.print-bar .password {
   flex-basis: 100%;
   margin: 0;
+  font-size: 12px;
 }
-.load-bar .password label {
+.print-bar .sheet-notes:empty {
+  display: none;
+}
+.print-bar .password label {
   max-width: 320px;
 }
 /* Setup on the left, preview in the middle, text boxes or envelope extras on the right.
    With nothing to show on the right, the preview takes its space. */
 .workspace {
   display: grid;
-  grid-template-columns: 330px minmax(0, 1fr) 290px;
+  grid-template-columns: 400px minmax(0, 1fr) 290px;
   grid-template-areas: "setup preview detail";
   gap: 20px;
   align-items: start;
 }
 .workspace:not(:has(.detail-side > :not([hidden]))) {
-  grid-template-columns: 330px minmax(0, 1fr);
+  grid-template-columns: 400px minmax(0, 1fr);
   grid-template-areas: "setup preview";
 }
 .setup-side {
@@ -331,7 +335,7 @@ details .hint {
 .map-line {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   margin-bottom: 4px;
 }
 .map-line > span {
@@ -351,6 +355,7 @@ details .hint {
 }
 .map-line select.line-size {
   flex: 0 0 auto;
+  width: 58px;
   padding: 6px 2px;
 }
 .map-line .line-corner {
@@ -939,7 +944,7 @@ button:hover:not(:disabled) {
 @media (max-width: 1150px) {
   .workspace,
   .workspace:not(:has(.detail-side > :not([hidden]))) {
-    grid-template-columns: 330px minmax(0, 1fr);
+    grid-template-columns: 400px minmax(0, 1fr);
     grid-template-areas: "setup preview" "detail preview";
   }
   .preview-panel {
@@ -949,7 +954,7 @@ button:hover:not(:disabled) {
 @media (max-width: 950px) {
   .workspace,
   .workspace:not(:has(.detail-side > :not([hidden]))) {
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 390px minmax(0, 1fr);
     gap: 12px;
   }
   .preview-panel {
@@ -1001,7 +1006,7 @@ a {
   padding: 10px 3%;
 }
 .print-bar {
-  flex: 1 1 520px;
+  flex: 1 1 640px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

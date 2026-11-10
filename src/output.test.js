@@ -370,10 +370,7 @@ test("a saved label preset prints on its own paper and grid, and can be edited a
   assert.ok($("preset-form").hidden);
   const key = $("format").value;
   assert.match(key, /^custom-/);
-  assert.equal(
-    $("format").selectedOptions[0].textContent,
-    "Letter 10-up · 10-up · 101.6 × 50.8 mm",
-  );
+  assert.equal($("format").selectedOptions[0].textContent, "Letter 10-up · 10-up");
   assert.equal($("format").selectedOptions[0].parentElement.label, "Your label presets");
   assert.equal(localStorage.getItem("mailroom-format"), key);
   assert.equal(JSON.parse(localStorage.getItem("mailroom-presets"))[key].columns, 2);
@@ -403,7 +400,9 @@ test("a saved label preset prints on its own paper and grid, and can be edited a
   assert.match($("preset-fit").textContent, /^Fits on Letter portrait/);
   fill({ rows: "4" });
   save();
-  await waitFor(() => $("sheets").textContent === "3" && $("skip").options.length === 8);
+  await waitFor(
+    () => $("sheets").textContent === "3" && $("paper").querySelectorAll(".label").length === 8,
+  );
   assert.equal($("format").value, key, "editing keeps the same sheet");
   assert.equal(Object.keys(JSON.parse(localStorage.getItem("mailroom-presets"))).length, 1);
 

@@ -125,7 +125,6 @@ test("envelopes print one address per page and remember the choice", async () =>
     () => $("labels").textContent === "24" && $("labels-unit").textContent === "envelopes",
   );
   assert.equal($("page-label").textContent, "Envelope 1 of 24");
-  assert.ok($("skip-area").hidden);
   assert.equal($("paper").querySelectorAll(".label").length, 1);
   assert.equal($("paper").querySelector("img.licence"), null, "no ceadúnas until one is added");
   assert.ok($("licence-remove").hidden);
