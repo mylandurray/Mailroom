@@ -333,7 +333,7 @@ test("a UTF-8 CSV without a byte order mark shows its accents and headings", asy
   await dropAndWait(new File(["Name,Town\nSeán Ó Súilleabháin,Dún Laoghaire\n"], "list.csv"));
   assert.ok($("paper").textContent.includes("Seán Ó Súilleabháin"));
   assert.ok($("has-header").checked);
-  assert.match($("sheet-notes").textContent, /Row 1 used as headings: Name, Town\./);
+  assert.equal($("sheet-notes").textContent, "");
 });
 
 test("a CSV without a heading row keeps its first address and asks for columns", async () => {
@@ -343,7 +343,6 @@ test("a CSV without a heading row keeps its first address and asks for columns",
   );
   assert.ok(!$("has-header").checked);
   assert.equal($("status").textContent, "Choose which columns to print.");
-  assert.equal($("sheet-notes").textContent, "No heading row detected.");
   const select = $("mapping").querySelector('select[data-line="0"][data-slot="0"]');
   select.value = "0";
   fire(select, "change");
@@ -353,7 +352,9 @@ test("a CSV without a heading row keeps its first address and asks for columns",
   // Ticking the box by hand overrides the guess.
   $("has-header").checked = true;
   fire($("has-header"), "change");
-  await waitFor(() => $("sheet-notes").textContent.includes("Row 1 used as headings: Alex Morgan"));
+  await waitFor(
+    () => $("mapping").querySelector("select").options[1].textContent === "Alex Morgan",
+  );
   assert.ok($("has-header").checked);
   assert.equal($("mapping").querySelector("select").options[1].textContent, "Alex Morgan");
 });

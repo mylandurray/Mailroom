@@ -110,11 +110,7 @@ test("hidden and filtered rows and hidden columns are skipped", () => {
     ["Dan", "Mayo"],
   ]);
   assert.deepEqual(sheet.rowNumbers, [3, 5]);
-  assert.deepEqual(sheet.notes, [
-    "Row 1 used as headings: Name, Town.",
-    "2 hidden rows skipped.",
-    "1 hidden column skipped.",
-  ]);
+  assert.deepEqual(sheet.notes, ["2 hidden rows skipped.", "1 hidden column skipped."]);
 });
 
 test("a sheet formatted to the bottom loads quickly and lists only real columns", () => {
@@ -178,19 +174,19 @@ test("a CSV without a heading row keeps its first address", () => {
   assert.equal(sheet.hasHeader, false);
   assert.deepEqual(sheet.headers, ["Column A", "Column B", "Column C"]);
   assert.deepEqual(sheet.rows[0], ["Alex Morgan", "12 Willow Road", "Dublin"]);
-  assert.deepEqual(sheet.notes, ["No heading row detected."]);
+  assert.deepEqual(sheet.notes, []);
   assert.deepEqual(autoMap(sheet.headers), []);
   // The user's choice wins over the guess.
   const forced = load(bytes("Alex Morgan,Dublin\nSam Taylor,Cork\n"), "a.csv", true);
   assert.deepEqual(forced.headers, ["Alex Morgan", "Dublin"]);
-  assert.deepEqual(forced.notes, ["Row 1 used as headings: Alex Morgan, Dublin."]);
+  assert.deepEqual(forced.notes, []);
 });
 
 test("the heading row is the first row with data", () => {
   const ws = XLSX.utils.aoa_to_sheet([[], [], [null, "Name", "Town"], [null, "Ann", "Cork"]]);
   const sheet = readSheet(book({ S: ws }), "S");
   assert.deepEqual(sheet.headers, ["Name", "Town"]);
-  assert.deepEqual(sheet.notes, ["Row 3 used as headings: Name, Town."]);
+  assert.deepEqual(sheet.notes, []);
   assert.deepEqual(sheet.rowNumbers, [4]);
 });
 

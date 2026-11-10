@@ -181,13 +181,8 @@ export function readSheet(workbook, name, hasHeader) {
   );
 
   const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
-  const notes = [
-    hasHeader
-      ? `Row ${first.r + 1} used as headings: ${headers.slice(0, 6).join(", ")}${headers.length > 6 ? ", …" : "."}`
-      : guessed
-        ? "No heading row detected."
-        : "No heading row.",
-  ];
+  // The heading checkbox already shows whether the first row is headings.
+  const notes = [];
   if (hiddenRows) notes.push(`${plural(hiddenRows, "hidden row")} skipped.`);
   if (hiddenColumns.size) notes.push(`${plural(hiddenColumns.size, "hidden column")} skipped.`);
   // rowNumbers are the spreadsheet's own 1-based row numbers, so messages can point at a row.

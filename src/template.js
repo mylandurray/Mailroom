@@ -56,13 +56,15 @@ export const template = `
     </nav>
     <section class="print-bar" id="print-bar" aria-label="Print settings">
       <div class="load-bar" id="load-bar">
-        <label class="drop" id="drop" for="file" title="Excel (.xlsx, .xls), OpenDocument (.ods) or CSV">
-          <span class="upload-icon" aria-hidden="true">↥</span>
-          <strong id="filename">Choose a spreadsheet</strong>
-          <span>or drop it here</span>
-          <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv">
-        </label>
-        <button class="text-button" id="demo">Load sample addresses</button>
+        <div class="file-pick">
+          <label class="drop" id="drop" for="file" title="Excel (.xlsx, .xls), OpenDocument (.ods) or CSV">
+            <span class="upload-icon" aria-hidden="true">↥</span>
+            <strong id="filename">Choose a spreadsheet</strong>
+            <span>or drop it here</span>
+            <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv">
+          </label>
+          <button class="text-button" id="demo">Load sample addresses</button>
+        </div>
         <div id="sheet-area" class="load-group" hidden>
           <label class="inline-field">Worksheet<select id="sheet"></select></label>
           <label class="check"><input type="checkbox" id="has-header" checked> First row is headings</label>
