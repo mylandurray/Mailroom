@@ -178,6 +178,26 @@ test("a corner line is kept apart from the address and does not count towards co
   assert.deepEqual(item.corner, ["Large"]);
   assert.equal(item.incomplete, false);
 });
+test("a row with only its corner line filled is kept and flagged as incomplete", () => {
+  const items = mailItems(
+    [
+      ["Ada", "Cork", "Large"],
+      ["", "", "Small"],
+      ["", "", ""],
+    ],
+    [[0], [1], [2]],
+    null,
+    [{}, {}, { corner: true }],
+  );
+  assert.deepEqual(
+    items.map((item) => item.row),
+    [0, 1],
+    "the corner-only row is kept, the empty row is not",
+  );
+  assert.deepEqual(items[1].lines, []);
+  assert.deepEqual(items[1].corner, ["Small"]);
+  assert.equal(items[1].incomplete, true);
+});
 test("each line is fitted at its own size, all shrinking together", () => {
   const measure = (s, n) => s.length * n;
   const fit = fitLines(["Ada", "Cork"], measure, 1000, 1000, 10, 6, [2, 1]);

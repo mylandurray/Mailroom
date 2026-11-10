@@ -167,7 +167,7 @@ const joinLine = (row, line) =>
     .map((i) => clean(row[i]))
     .filter(Boolean)
     .join(" ");
-// One item per non-empty address, with its index in rows; sender lines come from the same row
+// One item per non-empty row (address or corner line), with its index in rows; sender lines come from the same row
 // when senderFields is given. An address is incomplete with one line or its last mapped line empty.
 // styles (parallel to fields) gives each line a size multiplier ("scale") and marks at most one
 // line as the corner line, printed on its own in the bottom-right corner (item.corner, or null).
@@ -191,7 +191,8 @@ export function mailItems(rows, fields, senderFields = null, styles = []) {
         incomplete: lines.length < 2 || !all.at(-1),
       };
     })
-    .filter((item) => item.lines.length);
+    // A row with only its corner line filled is still printed, and flagged as incomplete.
+    .filter((item) => item.lines.length || item.corner);
 }
 // The first character in lines the font has no glyph for, or null.
 export function missingChar(lines, hasChar) {
