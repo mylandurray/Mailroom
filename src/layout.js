@@ -177,22 +177,24 @@ export function mailItems(rows, fields, senderFields = null, styles = []) {
     .filter(({ line }) => line.length);
   const body = mapped.filter((m) => !m.corner);
   const corner = mapped.find((m) => m.corner);
-  return rows
-    .map((row, index) => {
-      const all = body.map(({ line }) => joinLine(row, line));
-      const lines = all.filter(Boolean);
-      const cornerText = corner ? joinLine(row, corner.line) : "";
-      return {
-        row: index,
-        lines,
-        scales: body.filter((_, i) => all[i]).map((m) => m.scale),
-        corner: cornerText ? [cornerText] : null,
-        sender: senderFields && senderFields.map((line) => joinLine(row, line)).filter(Boolean),
-        incomplete: lines.length < 2 || !all.at(-1),
-      };
-    })
-    // A row with only its corner line filled is still printed, and flagged as incomplete.
-    .filter((item) => item.lines.length || item.corner);
+  return (
+    rows
+      .map((row, index) => {
+        const all = body.map(({ line }) => joinLine(row, line));
+        const lines = all.filter(Boolean);
+        const cornerText = corner ? joinLine(row, corner.line) : "";
+        return {
+          row: index,
+          lines,
+          scales: body.filter((_, i) => all[i]).map((m) => m.scale),
+          corner: cornerText ? [cornerText] : null,
+          sender: senderFields && senderFields.map((line) => joinLine(row, line)).filter(Boolean),
+          incomplete: lines.length < 2 || !all.at(-1),
+        };
+      })
+      // A row with only its corner line filled is still printed, and flagged as incomplete.
+      .filter((item) => item.lines.length || item.corner)
+  );
 }
 // The first character in lines the font has no glyph for, or null.
 export function missingChar(lines, hasChar) {
