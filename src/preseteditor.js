@@ -208,6 +208,10 @@ export function createPresetEditor({ $ }) {
     $("preset-title").textContent = editing ? "Edit label preset" : "New Label Preset";
     $("preset-save").textContent = editing ? "Save changes" : "Save label preset";
     $("preset-form").hidden = false;
+    const dialog = $("preset-dialog");
+    if (typeof dialog?.showModal === "function") {
+      if (!dialog.open) dialog.showModal();
+    } else dialog?.setAttribute("open", "");
     highlight(null);
     render();
     input("name").focus();
@@ -216,12 +220,21 @@ export function createPresetEditor({ $ }) {
   function close() {
     if ($("preset-form").hidden) return;
     $("preset-form").hidden = true;
+    const dialog = $("preset-dialog");
+    if (typeof dialog?.close === "function") {
+      if (dialog.open) dialog.close();
+    } else dialog?.removeAttribute("open");
     opener?.focus?.();
     opener = null;
   }
 
   function bind() {
     const form = $("preset-form");
+    const dialog = $("preset-dialog");
+    dialog?.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      close();
+    });
     form.addEventListener("input", (e) => e.target !== $("preset-template") && render());
     $("preset-paper").addEventListener("change", render);
     $("preset-centre").addEventListener("change", render);

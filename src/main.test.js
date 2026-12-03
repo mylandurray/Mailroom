@@ -309,11 +309,21 @@ test("forgetting saved settings clears only Mailroom's saved data", async () => 
     value: { reload: () => reloads++ },
     configurable: true,
   });
-  $("forget").click();
-  Object.defineProperty(globalThis, "location", {
-    value: dom.window.location,
-    configurable: true,
-  });
+  const previousConfirm = window.confirm;
+  try {
+    window.confirm = () => false;
+    $("forget").click();
+    assert.ok(localStorage.getItem("mailroom-sender"));
+    assert.equal(reloads, 0);
+    window.confirm = () => true;
+    $("forget").click();
+  } finally {
+    window.confirm = previousConfirm;
+    Object.defineProperty(globalThis, "location", {
+      value: dom.window.location,
+      configurable: true,
+    });
+  }
   assert.deepEqual(Object.keys(localStorage), ["other-app"]);
   assert.equal(reloads, 1);
   $("sender-text").value = "";

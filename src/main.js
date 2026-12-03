@@ -406,7 +406,7 @@ function styleControls(i) {
     (pt) => `<option value="${pt}" ${size === pt ? "selected" : ""}>${pt} pt</option>`,
   ).join("");
   return `<select class="line-size" aria-label="Line ${i + 1} text size" title="Text size of this line" data-style-size="${i}"><option value="">Auto</option>${sizes}</select>
-        <label class="line-corner" title="Print this line on its own in the bottom-right corner"><input type="checkbox" data-style-corner="${i}" ${corner ? "checked" : ""}>↘</label>`;
+        <label class="line-corner" title="Print this line on its own in the bottom-right corner"><input type="checkbox" aria-label="Print line ${i + 1} in bottom-right corner" data-style-corner="${i}" ${corner ? "checked" : ""}><span aria-hidden="true">↘</span></label>`;
 }
 
 function renderMapping() {
@@ -760,6 +760,7 @@ function renderFormat() {
     rowGap: cqw(format.rowGap, format),
     padding: `${cqw(format.top, format)} 0 0 ${cqw(format.left, format)}`,
   });
+  $("mapping-step").hidden = isLabels;
   $("envelope-card").hidden = isLabels;
   $("sheets-stat").hidden = !isLabels;
 }
@@ -1080,7 +1081,7 @@ function renderPresetActions() {
   const key = $("format").value;
   $("preset-actions").hidden = key === "design";
   $("preset-edit").hidden = $("preset-delete").hidden = !Object.hasOwn(presets, key);
-  if (key === "design") $("preset-form").hidden = true;
+  if (key === "design") presetEditor.close();
 }
 
 // Opens the preset editor on a saved preset, or on a copy of the chosen labels for a new one.
@@ -1121,6 +1122,12 @@ function deletePreset() {
 
 // For shared computers: removes everything Mailroom saved in this browser and starts afresh.
 function forgetSettings() {
+  if (
+    !window.confirm(
+      "Forget all saved settings, label presets and spreadsheet presets in this browser?",
+    )
+  )
+    return;
   try {
     for (const key of Object.keys(localStorage))
       if (key.startsWith("mailroom-") || key.startsWith(OLD_KEY_PREFIX))

@@ -41,7 +41,7 @@
   --ui-border-strong: #c5cace;
   --ui-text: #14212c;
   --ui-text-muted: #5e6670; /* 5.9:1 on white */
-  --ui-text-faint: #858b91;
+  --ui-text-faint: #666d74; /* 5.1:1 on white, 4.8:1 on panel-soft */
   --ui-accent: var(--ui-blue); /* 4.9:1 on white */
   --ui-accent-hover: var(--ui-blue-deep);
   --ui-accent-soft: #e6f1fa;

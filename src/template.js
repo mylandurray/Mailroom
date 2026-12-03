@@ -48,7 +48,7 @@ export const template = `
   <div class="topbar-inner">
     <div class="app-lockup">
       <span class="app-mark" aria-hidden="true"></span>
-      <span class="app-name">Mailroom<small>Labels &amp; envelopes</small></span>
+      <h1 class="app-name">Mailroom<small>Labels &amp; envelopes</small></h1>
     </div>
     <nav class="tabs" aria-label="Sections">
       <a href="#print" id="tab-print" aria-current="page">Print</a>
@@ -84,7 +84,8 @@ export const template = `
     </section>
   </div>
 </header>
-<form id="preset-form" class="preset-overlay" hidden novalidate role="dialog" aria-modal="true" aria-labelledby="preset-title">
+<dialog id="preset-dialog" class="preset-overlay" aria-labelledby="preset-title">
+<form id="preset-form" hidden novalidate>
   <div class="preset-dialog">
     <div class="preset-head">
       <div>
@@ -153,6 +154,7 @@ export const template = `
     </div>
   </div>
 </form>
+</dialog>
 <main>
   <div class="workspace" id="print-view">
     <aside class="setup-side">
@@ -186,7 +188,7 @@ export const template = `
         </div>
       </section>
       <section class="card" id="mapping-card">
-        <h2><b>01</b> Address lines</h2>
+        <h2><b id="mapping-step" hidden>01</b> Address lines</h2>
         <label id="map-preset-area">Spreadsheet Preset
           <select id="map-preset"><option value="">None</option></select></label>
         <p class="hint" id="map-preset-note" hidden></p>
